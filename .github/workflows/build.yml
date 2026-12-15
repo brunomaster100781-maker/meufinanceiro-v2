@@ -1,4 +1,4 @@
-name: Publicar PWA e gerar APK
+name: Publicar MeuFinanceiro 4.0 e gerar APK
 
 "on":
   workflow_dispatch: {}
@@ -46,7 +46,7 @@ jobs:
 
       - run: |
           mkdir -p www
-          cp index.html app.js manifest.json icon-*.png mydriver.png www/
+          cp index.html app.js sw.js manifest.json icon-*.png mydriver.png www/
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap init MeuFinanceiro br.com.meufinanceiro.v2 --web-dir www
@@ -54,18 +54,28 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import shutil
+          import re
+
           for p in Path('android/app/src/main/res').glob('mipmap*/*.png'):
               if p.name.startswith('ic_launcher'):
                   shutil.copyfile('icon-512.png', p)
+
           for p in Path('android/app/src/main/res').glob('mipmap-anydpi*/*.xml'):
               p.unlink()
+
+          gradle = Path('android/app/build.gradle')
+          content = gradle.read_text()
+          content = re.sub(r'versionCode\s+\d+', 'versionCode 40', content)
+          content = re.sub(r'versionName\s+"[^"]*"', 'versionName "4.0"', content)
+          gradle.write_text(content)
           PY
           npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../MeuFinanceiro-4.0.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MeuFinanceiro-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: MeuFinanceiro-4.0
+          path: MeuFinanceiro-4.0.apk
